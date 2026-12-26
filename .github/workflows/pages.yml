@@ -1,0 +1,50 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Assemble site
+        run: |
+          set -euo pipefail
+          mkdir -p _site/assets
+          cp index.html data.json .nojekyll _site/
+          cp assets/index-*.css assets/index-*.js _site/assets/
+          base64 -d assets-b64/cover.png.b64 > _site/cover.png
+          base64 -d assets-b64/og.png.b64 > _site/og.png
+          base64 -d assets-b64/fonts.tar.gz.b64 | tar -xzf - -C _site/assets/
+          file _site/cover.png _site/og.png
+          file _site/cover.png | grep -q 'PNG image data'
+          file _site/og.png | grep -q 'PNG image data'
+          echo "woff2 fonts: $(ls _site/assets/*.woff2 | wc -l)"
+          find _site -type f | sort
+
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

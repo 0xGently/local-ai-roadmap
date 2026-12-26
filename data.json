@@ -1,0 +1,1503 @@
+{
+  "title": "A Complete Roadmap to Run Local AI in 2027",
+  "subtitle": "Follow 6 practical stages from picking hardware and quantizations to private RAG, local coding agents, image/video generation, and mobile MCP serving. Every tool and open-weight model is verified live as of December 2026.",
+  "updated_at": "2026-12-26",
+  "author": "@0xGently",
+  "inspiration": "https://aileak.zip/courses",
+  "vram_tiers": [
+    {
+      "id": "8gb",
+      "label": "8 GB VRAM / Entry Laptop",
+      "summary": "Best for fast small reasoning models, instant speech-to-text and TTS, and lightweight image generation without cloud bills.",
+      "hardware": {
+        "apple_silicon": {
+          "memory": "16 GB Unified Memory (about 8 to 10 GB safely usable for models after macOS overhead)",
+          "examples": [
+            "MacBook Air M1/M2/M3/M4 (16 GB)",
+            "Mac mini M2/M4 (16 GB)"
+          ],
+          "notes": "An 8 GB Mac is severely constrained to 1B-4B models; 16 GB unified memory is the real entry point for the 8 GB model tier."
+        },
+        "nvidia_gpu": {
+          "vram": "8 GB Discrete VRAM",
+          "examples": [
+            "NVIDIA RTX 4060 8 GB",
+            "NVIDIA RTX 5060 8 GB",
+            "NVIDIA RTX 3070 8 GB"
+          ],
+          "notes": "High memory bandwidth beats entry Macs on prompt processing, but exceeding 8 GB forces slow PCIe offloading to system RAM."
+        }
+      },
+      "quantization": {
+        "gguf": "Q4_K_M or IQ4_XS (keeps 4B-9B weights around 3.0 to 6.6 GB so context fits in VRAM)",
+        "mlx": "4-bit MLX (mlx-community 4bit builds for Apple Silicon)",
+        "kv_cache_tip": "Enable Q8_0 KV cache quantization and cap context at 8K to 16K tokens to avoid spilling out of VRAM."
+      },
+      "speed_ballpark": {
+        "apple_silicon": "25 to 55 tok/s on 4B-9B 4-bit MLX models; 12 to 20 sec per 1024px image",
+        "nvidia_gpu": "65 to 120 tok/s on 4B-9B Q4_K_M GGUF; 4 to 8 sec per 1024px image on FLUX.2-klein-4B"
+      },
+      "recommended_models": {
+        "general_chat": {
+          "name": "Gemma 4 E4B",
+          "org": "Google",
+          "params": "4B effective",
+          "url": "https://huggingface.co/google/gemma-4-E4B-it",
+          "license": "Apache 2.0",
+          "fit_note": "At roughly 5.3 GB in Q4_K_M or 4-bit QAT, it leaves comfortable headroom for system memory and 16K context on 8 GB GPUs and base Macs."
+        },
+        "coding": {
+          "name": "Qwen3.5-9B",
+          "org": "Alibaba Qwen",
+          "params": "9B dense",
+          "url": "https://huggingface.co/Qwen/Qwen3.5-9B",
+          "license": "Apache 2.0",
+          "fit_note": "Fits an 8 GB card tightly at ~6.6 GB in Q4_K_M (use Q3_K_M or IQ4_XS if you need 32K context for autocomplete and small refactors)."
+        },
+        "image_video": {
+          "name": "FLUX.2-klein-4B",
+          "org": "Black Forest Labs",
+          "params": "4B",
+          "url": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B",
+          "license": "Apache 2.0",
+          "fit_note": "Compact Apache 2.0 image model that runs natively in FP8/GGUF inside ComfyUI on 8 GB VRAM without heavy CPU offloading."
+        },
+        "voice_stt_tts": {
+          "name": "Kokoro-82M (TTS) + Parakeet TDT 0.6B v3 (STT)",
+          "org": "Hexgrad / NVIDIA",
+          "params": "82M / 600M",
+          "url": "https://huggingface.co/hexgrad/Kokoro-82M",
+          "license": "Apache 2.0 / CC-BY-4.0",
+          "fit_note": "Both models use under 2 GB combined and run faster than real time even on CPU or entry GPUs."
+        }
+      }
+    },
+    {
+      "id": "16gb",
+      "label": "16 GB VRAM / Sweet-Spot Midrange",
+      "summary": "The best value tier in late 2026: fits strong 12B-20B reasoning and coding models, high-quality local image generation, and fast voice cloning.",
+      "hardware": {
+        "apple_silicon": {
+          "memory": "24 GB Unified Memory (about 16 to 18 GB safely usable for models)",
+          "examples": [
+            "MacBook Pro M3/M4 (24 GB)",
+            "Mac mini M4 Pro (24 GB)"
+          ],
+          "notes": "M4 Pro memory bandwidth (273 GB/s) makes 12B-20B 4-bit MLX models feel snappy for daily chat and coding."
+        },
+        "nvidia_gpu": {
+          "vram": "16 GB Discrete VRAM",
+          "examples": [
+            "NVIDIA RTX 5060 Ti 16 GB",
+            "NVIDIA RTX 4060 Ti 16 GB",
+            "NVIDIA RTX 5070 Ti 16 GB",
+            "NVIDIA RTX 4080 16 GB"
+          ],
+          "notes": "RTX 5070 Ti and 4080 deliver very fast prompt ingestion for RAG and long coding contexts."
+        }
+      },
+      "quantization": {
+        "gguf": "Q4_K_M for 20B models (~12-14 GB); Q5_K_M or Q6_K for 9B-12B models with generous context",
+        "mlx": "4-bit MLX for 20B class; 6-bit or 8-bit MLX for 9B-12B class",
+        "kv_cache_tip": "With 12B Q4_K_M (~8 GB), you have 6 to 8 GB left for 64K context windows and simultaneous embedding models."
+      },
+      "speed_ballpark": {
+        "apple_silicon": "20 to 40 tok/s on 12B-20B 4-bit MLX; 8 to 15 sec per image on FLUX.2-klein",
+        "nvidia_gpu": "55 to 105 tok/s on 12B-20B Q4_K_M GGUF; 6 to 14 sec per 1024px image on FLUX.2-dev FP8"
+      },
+      "recommended_models": {
+        "general_chat": {
+          "name": "gpt-oss-20b",
+          "org": "OpenAI",
+          "params": "20B MoE",
+          "url": "https://huggingface.co/openai/gpt-oss-20b",
+          "license": "Apache 2.0",
+          "fit_note": "Runs in roughly 12 to 14 GB at 4-bit with three configurable reasoning effort levels and strong native tool calling."
+        },
+        "coding": {
+          "name": "Gemma 4 12B",
+          "org": "Google",
+          "params": "12B dense",
+          "url": "https://huggingface.co/google/gemma-4-12B-it",
+          "license": "Apache 2.0",
+          "fit_note": "Google's official 4-bit QAT build takes ~7.2 GB, leaving plenty of room for 64K repo context in Cline, OpenCode, or Aider."
+        },
+        "image_video": {
+          "name": "FLUX.2-dev (FP8/GGUF) & HunyuanVideo 1.5",
+          "org": "Black Forest Labs / Tencent",
+          "params": "FLUX.2 / 8.3B video",
+          "url": "https://huggingface.co/black-forest-labs/FLUX.2-dev",
+          "license": "FLUX Non-Commercial License",
+          "fit_note": "16 GB runs quantized FLUX.2-dev cleanly in ComfyUI and meets the 14 GB minimum (with offload) for 720p clips on HunyuanVideo 1.5."
+        },
+        "voice_stt_tts": {
+          "name": "Chatterbox (TTS) + Whisper large-v3-turbo (STT)",
+          "org": "Resemble AI / OpenAI",
+          "params": "500M / 809M",
+          "url": "https://huggingface.co/ResembleAI/chatterbox",
+          "license": "MIT",
+          "fit_note": "Expressive zero-shot voice cloning with emotion control alongside fast multilingual transcription in under 4 GB VRAM."
+        }
+      }
+    },
+    {
+      "id": "24gb",
+      "label": "24 GB to 32 GB VRAM / Enthusiast Workstation",
+      "summary": "The flagship single-GPU tier: runs 24B-35B local coding and writing powerhouses plus native 720p video generation without painful slowdowns.",
+      "hardware": {
+        "apple_silicon": {
+          "memory": "36 GB to 48 GB Unified Memory (24 to 36 GB usable for models)",
+          "examples": [
+            "MacBook Pro M3/M4 Max (36 GB / 48 GB)",
+            "Mac mini M4 Pro (48 GB)"
+          ],
+          "notes": "M3/M4 Max offers 400 to 546 GB/s bandwidth, making 24B-35B MoE models very responsive."
+        },
+        "nvidia_gpu": {
+          "vram": "24 GB to 32 GB Discrete VRAM",
+          "examples": [
+            "NVIDIA RTX 3090 24 GB",
+            "NVIDIA RTX 4090 24 GB",
+            "NVIDIA RTX 5090 32 GB"
+          ],
+          "notes": "RTX 3090 remains the budget king on the used market; RTX 4090 and 5090 give 1 TB/s to 1.8 TB/s bandwidth for rapid agent loops."
+        }
+      },
+      "quantization": {
+        "gguf": "Q4_K_M for 27B-35B models (~17-21 GB); Q6_K or Q8_0 for 12B-20B models",
+        "mlx": "4-bit MLX for 27B-35B models; 6-bit MLX on 36-48 GB Macs",
+        "kv_cache_tip": "On 24 GB cards, use Flash Attention plus Q8_0 KV cache to push 24B-30B models to 32K-64K context without CPU spillover."
+      },
+      "speed_ballpark": {
+        "apple_silicon": "28 to 55 tok/s on 24B-35B MoE 4-bit MLX; 15 to 25 tok/s on 27B dense",
+        "nvidia_gpu": "45 to 85 tok/s on 24B-27B dense Q4_K_M; 110 to 160 tok/s on 30B-A3B MoE; 45 to 90 sec per 5s 720p video on Wan 2.2 TI2V-5B"
+      },
+      "recommended_models": {
+        "general_chat": {
+          "name": "Qwen3.8-27B",
+          "org": "Alibaba Qwen",
+          "params": "27B dense",
+          "url": "https://huggingface.co/Qwen/Qwen3.8-27B",
+          "license": "Apache 2.0",
+          "fit_note": "Widely ranked the top single-24GB all-rounder in late 2026 for prose, reasoning, and code (~17-18 GB at 4-bit, leaving room for 32K-64K context)."
+        },
+        "coding": {
+          "name": "Devstral Small 2 (24B)",
+          "org": "Mistral AI",
+          "params": "24B dense",
+          "url": "https://huggingface.co/mistralai/Devstral-Small-2-24B-Instruct-2512",
+          "license": "Apache 2.0",
+          "fit_note": "Built specifically for agentic coding on a single RTX 4090 (68.0% SWE-bench Verified, 256K context). Pair with Qwen3-Coder-30B-A3B when you want faster MoE throughput."
+        },
+        "image_video": {
+          "name": "Wan 2.2 TI2V-5B & Qwen-Image-2.1",
+          "org": "Alibaba Wan / Qwen",
+          "params": "5B video / 20B image",
+          "url": "https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B",
+          "license": "Apache 2.0",
+          "fit_note": "Native 720p 24fps text-to-video and image-to-video in one Apache 2.0 model on 24 GB VRAM, plus sharp 2K image editing with Qwen-Image-2.1."
+        },
+        "voice_stt_tts": {
+          "name": "Qwen3-ASR-1.7B (STT) + Chatterbox (TTS)",
+          "org": "Alibaba Qwen / Resemble AI",
+          "params": "1.7B / 500M",
+          "url": "https://huggingface.co/Qwen/Qwen3-ASR-1.7B",
+          "license": "Apache 2.0 / MIT",
+          "fit_note": "Top-accuracy offline open-weight ASR (6.15% WER on HF Open ASR) with enough VRAM left to run TTS and a local LLM side by side."
+        }
+      }
+    },
+    {
+      "id": "64gb+",
+      "label": "64 GB to 192 GB+ / Local Lab & Multi-GPU",
+      "summary": "Run near-frontier 35B-120B MoE coding agents with massive 128K-1M context windows, joint audio-video generation, and multi-user local serving.",
+      "hardware": {
+        "apple_silicon": {
+          "memory": "64 GB to 192 GB+ Unified Memory",
+          "examples": [
+            "Mac Studio M2/M3 Ultra (64 GB / 128 GB / 192 GB)",
+            "MacBook Pro M4 Max (64 GB / 128 GB)"
+          ],
+          "notes": "Mac Studio Ultra delivers 800 GB/s memory bandwidth and lets you load 80B-120B MoE models in one quiet box under 150W."
+        },
+        "nvidia_gpu": {
+          "vram": "48 GB to 128 GB+ VRAM / Unified Workstation",
+          "examples": [
+            "Dual RTX 3090 / 4090 (48 GB)",
+            "NVIDIA RTX PRO 6000 Blackwell (96 GB)",
+            "NVIDIA DGX Spark (128 GB Unified)"
+          ],
+          "notes": "A single 96 GB card or multi-GPU vLLM/SGLang rig unlocks tensor-parallel serving, FP8 weights, and concurrent coding agents."
+        }
+      },
+      "quantization": {
+        "gguf": "Q8_0 or FP8 for 35B-80B models; Q4_K_M / Q6_K for 120B+ models",
+        "mlx": "6-bit or 8-bit MLX for 35B-80B MoE; 4-bit MLX for 120B+ models",
+        "kv_cache_tip": "With 64 GB to 128 GB, run unquantized FP16/BF16 KV caches for maximum accuracy on 128K-262K agentic coding sessions."
+      },
+      "speed_ballpark": {
+        "apple_silicon": "45 to 95 tok/s on 35B-A3B and 80B-A3B MoE MLX models; 18 to 35 tok/s on 120B MoE",
+        "nvidia_gpu": "80 to 160 tok/s on 80B-A3B FP8 via vLLM/SGLang; 20 to 45 sec per joint audio+video clip on LTX-2.5"
+      },
+      "recommended_models": {
+        "general_chat": {
+          "name": "Qwen4-35B-A3B (or gpt-oss-120b on 96GB+)",
+          "org": "Alibaba Qwen / OpenAI",
+          "params": "35B total (3B active) / 120B MoE",
+          "url": "https://huggingface.co/Qwen/Qwen4-35B-A3B",
+          "license": "Apache 2.0",
+          "fit_note": "1M context window and strong long-horizon agent performance; runs effortlessly at high precision on 64 GB+ systems."
+        },
+        "coding": {
+          "name": "Qwen3-Coder-Next",
+          "org": "Alibaba Qwen",
+          "params": "80B total (3B active)",
+          "url": "https://huggingface.co/Qwen/Qwen3-Coder-Next",
+          "license": "Apache 2.0",
+          "fit_note": "Purpose-built for local coding agents: 70.6% SWE-bench Verified, 262K context, ~48 GB in 4-bit or ~80 GB in FP8."
+        },
+        "image_video": {
+          "name": "LTX-2.5 (22B) & Wan 2.2 T2V-A14B",
+          "org": "Lightricks / Alibaba Wan",
+          "params": "22B audio+video / 27B MoE (14B active)",
+          "url": "https://huggingface.co/Lightricks/LTX-2.5",
+          "license": "LTX-2.x Community License / Apache 2.0",
+          "fit_note": "LTX-2.5 generates synchronized video and audio together at full quality (32 GB+ recommended), while Wan 2.2 A14B covers Apache 2.0 commercial pipelines."
+        },
+        "voice_stt_tts": {
+          "name": "Full Real-Time Voice Agent Stack (Qwen3-ASR-1.7B + Kokoro-82M + Chatterbox)",
+          "org": "Alibaba Qwen / Hexgrad / Resemble AI",
+          "params": "1.7B + 82M + 500M",
+          "url": "https://huggingface.co/Qwen/Qwen3-ASR-1.7B",
+          "license": "Apache 2.0 / MIT",
+          "fit_note": "Keep STT, expressive TTS, embeddings, and an 80B MoE LLM hot in memory simultaneously for zero-cloud sub-second voice assistants."
+        }
+      }
+    }
+  ],
+  "stages": [
+    {
+      "id": "01",
+      "title": "Pick Your Hardware & Runtime",
+      "duration": "1-2 hours",
+      "requires": [
+        "Start here (any Mac with Apple Silicon, Linux/Windows PC with an NVIDIA GPU, or modern CPU)"
+      ],
+      "unlocks": "Stage 02: Quantization, Context & Speed",
+      "summary": "Choose the right inference engine for your machine and run your first local model offline. Start with Ollama or LM Studio for zero-friction setup, then step up to llama.cpp, MLX, or vLLM when you need fine-grained control or multi-user throughput.",
+      "checkpoint": "Ready for the next stage when you can run a local model from your terminal or desktop app, expose a local OpenAI-compatible endpoint on localhost, and measure tokens per second.",
+      "resources": [
+        {
+          "title": "Ollama",
+          "org": "Ollama",
+          "url": "https://github.com/ollama/ollama",
+          "type": "runtime",
+          "note": "One-command CLI and local API server for running GGUF models on macOS, Linux, and Windows (MIT)."
+        },
+        {
+          "title": "LM Studio",
+          "org": "LM Studio",
+          "url": "https://lmstudio.ai/",
+          "type": "runtime",
+          "note": "Polished desktop app with built-in Hugging Face search, GGUF + MLX support, and a local server (freeware for personal and work use, closed source)."
+        },
+        {
+          "title": "llama.cpp",
+          "org": "ggml-org",
+          "url": "https://github.com/ggml-org/llama.cpp",
+          "type": "runtime",
+          "note": "The core C/C++ inference engine powering most local LLM tools, with llama-server and llama-bench built in (MIT)."
+        },
+        {
+          "title": "MLX-LM",
+          "org": "Apple ML Explore",
+          "url": "https://github.com/ml-explore/mlx-lm",
+          "type": "runtime",
+          "note": "Apple Silicon native LLM inference and fine-tuning package with 4-bit/8-bit quantization and OpenAI-compatible serving (MIT)."
+        },
+        {
+          "title": "vLLM",
+          "org": "vLLM Project",
+          "url": "https://github.com/vllm-project/vllm",
+          "type": "runtime",
+          "note": "High-throughput CUDA serving engine with PagedAttention and continuous batching for 24 GB+ GPUs and multi-GPU rigs (Apache 2.0)."
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "title": "Quantization, Context & Speed",
+      "duration": "2-3 hours",
+      "requires": [
+        "Stage 01: Pick Your Hardware & Runtime"
+      ],
+      "unlocks": "Stage 03: Private Chat, Search & Local RAG",
+      "summary": "Learn why memory bandwidth dictates speed, how GGUF and MLX quantizations trade size for accuracy, and why long context windows blow up KV cache memory. Stop guessing which file to download from Hugging Face and benchmark your own hardware.",
+      "checkpoint": "Ready for the next stage when you can calculate VRAM needed for weights plus KV cache, pick between Q4_K_M, IQ4_XS, and Q8_0, and verify real tok/s with llama-bench or MLX.",
+      "resources": [
+        {
+          "title": "Hugging Face GGUF Documentation",
+          "org": "Hugging Face",
+          "url": "https://huggingface.co/docs/hub/gguf",
+          "type": "guide",
+          "note": "Official reference explaining the GGUF file format, naming conventions, and how to inspect quantized model cards on the Hub."
+        },
+        {
+          "title": "Unsloth GGUF & llama.cpp Guide",
+          "org": "Unsloth",
+          "url": "https://unsloth.ai/docs/basics/dynamic-3.0-ggufs",
+          "type": "guide",
+          "note": "Practical guide to dynamic 4-bit/8-bit GGUF quants, context flags, KV cache settings, and running modern MoE models locally."
+        },
+        {
+          "title": "Hugging Face Quantization Overview",
+          "org": "Hugging Face",
+          "url": "https://huggingface.co/docs/transformers/quantization/overview",
+          "type": "guide",
+          "note": "Clear technical breakdown of FP8, AWQ, GPTQ, bitsandbytes, and activation-aware quantization tradeoffs."
+        },
+        {
+          "title": "Artificial Analysis Open-Source Models",
+          "org": "Artificial Analysis",
+          "url": "https://artificialanalysis.ai/models/open-source",
+          "type": "benchmark",
+          "note": "Independent quality, reasoning, and speed comparisons across current open-weight models so you pick by evidence instead of hype."
+        },
+        {
+          "title": "Hugging Face Open LLM Leaderboard",
+          "org": "Hugging Face",
+          "url": "https://huggingface.co/spaces/open-llm-leaderboard/open_llm_leaderboard",
+          "type": "benchmark",
+          "note": "Reproducible public evaluation suite for comparing open-weight checkpoints across math, reasoning, and instruction following."
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "title": "Private Chat, Search & Local RAG",
+      "duration": "1 weekend",
+      "requires": [
+        "Stage 02: Quantization, Context & Speed"
+      ],
+      "unlocks": "Stage 04: Local Coding Agents",
+      "summary": "Replace cloud chat subscriptions with a private web workspace connected to local web search and your own PDFs, notes, and codebases. Pair a clean chat frontend with a local embedding model and vector database so sensitive documents never leave your machine.",
+      "checkpoint": "Ready for the next stage when you can chat over a folder of your own PDFs and notes with cited sources, plus run live web-grounded queries through local SearXNG.",
+      "resources": [
+        {
+          "title": "Open WebUI",
+          "org": "Open WebUI",
+          "url": "https://github.com/open-webui/open-webui",
+          "type": "rag",
+          "note": "Feature-rich self-hosted ChatGPT-style interface for Ollama and OpenAI-compatible backends with built-in RAG, web search, and tools (Open WebUI License)."
+        },
+        {
+          "title": "AnythingLLM",
+          "org": "Mintplex Labs",
+          "url": "https://github.com/Mintplex-Labs/anything-llm",
+          "type": "rag",
+          "note": "All-in-one desktop and Docker workspace for chatting with private documents, custom agents, and local vector stores (MIT)."
+        },
+        {
+          "title": "SearXNG",
+          "org": "SearXNG",
+          "url": "https://github.com/searxng/searxng",
+          "type": "rag",
+          "note": "Privacy-respecting self-hosted metasearch engine that plugs directly into Open WebUI for local web-grounded answers (AGPL-3.0)."
+        },
+        {
+          "title": "Qdrant",
+          "org": "Qdrant",
+          "url": "https://github.com/qdrant/qdrant",
+          "type": "rag",
+          "note": "Fast Rust-based vector search engine with hybrid dense + sparse retrieval for scaling local RAG beyond toy folders (Apache 2.0)."
+        },
+        {
+          "title": "Qwen3-Embedding-0.6B",
+          "org": "Alibaba Qwen",
+          "url": "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B",
+          "type": "model",
+          "note": "Lightweight multilingual embedding model (Apache 2.0) that indexes thousands of local documents in seconds on consumer hardware."
+        }
+      ]
+    },
+    {
+      "id": "04",
+      "title": "Local Coding Agents",
+      "duration": "1 weekend",
+      "requires": [
+        "Stage 02: Quantization, Context & Speed"
+      ],
+      "unlocks": "Stage 06: Local Agents, MCP & Serving",
+      "summary": "Wire local open-weight coding models into terminal and IDE agents that read repos, edit multiple files, and run tests automatically. Learn which coding models actually handle tool calling and diff editing cleanly at 16 GB, 24 GB, and 64 GB+.",
+      "checkpoint": "Ready for the next stage when a local coding agent connected to Ollama, LM Studio, or vLLM completes a multi-file feature or bugfix in your repo and passes your test suite with zero cloud API calls.",
+      "resources": [
+        {
+          "title": "OpenCode",
+          "org": "Anomaly",
+          "url": "https://github.com/anomalyco/opencode",
+          "type": "coding_agent",
+          "note": "Open-source terminal coding agent that connects cleanly to local Ollama, llama.cpp, or vLLM endpoints without vendor lock-in (MIT)."
+        },
+        {
+          "title": "Cline",
+          "org": "Cline",
+          "url": "https://github.com/cline/cline",
+          "type": "coding_agent",
+          "note": "Autonomous VS Code coding agent with file edits, terminal execution, MCP support, and first-class local Ollama/LM Studio config (Apache 2.0)."
+        },
+        {
+          "title": "Roo Code",
+          "org": "Roo Code",
+          "url": "https://github.com/RooCodeInc/Roo-Code",
+          "type": "coding_agent",
+          "note": "Custom-mode VS Code agent (Architect, Code, Debug) with granular local model routing per task (Apache 2.0)."
+        },
+        {
+          "title": "Aider",
+          "org": "Aider AI",
+          "url": "https://github.com/Aider-AI/aider",
+          "type": "coding_agent",
+          "note": "Git-native terminal pair programmer with repo-map context and battle-tested Ollama and OpenAI-compatible local endpoint support (Apache 2.0)."
+        },
+        {
+          "title": "Continue",
+          "org": "Continue",
+          "url": "https://github.com/continuedev/continue",
+          "type": "coding_agent",
+          "note": "Open-source VS Code and JetBrains extension for local tab-autocomplete (FIM) paired with local chat and edit models (Apache 2.0)."
+        }
+      ]
+    },
+    {
+      "id": "05",
+      "title": "Local Image, Video & Audio",
+      "duration": "1-2 weekends",
+      "requires": [
+        "Stage 01: Pick Your Hardware & Runtime"
+      ],
+      "unlocks": "Stage 06: Local Agents, MCP & Serving",
+      "summary": "Build a zero-subscription local creative studio for images, short video clips, speech recognition, and lifelike voice synthesis. Use ComfyUI for visual diffusion workflows and lightweight native audio models that run on almost any machine.",
+      "checkpoint": "Ready for the next stage when you can generate consistent 1024px+ images in ComfyUI, transcribe an audio file offline with whisper.cpp or Parakeet, and synthesize natural speech locally with Kokoro or Chatterbox.",
+      "resources": [
+        {
+          "title": "ComfyUI",
+          "org": "Comfy-Org",
+          "url": "https://github.com/Comfy-Org/ComfyUI",
+          "type": "image_video",
+          "note": "The standard node-based local engine for FLUX.2, Qwen-Image, Wan 2.2, LTX-2.5, and HunyuanVideo with native VRAM offloading (GPL-3.0)."
+        },
+        {
+          "title": "FLUX.2-klein-4B",
+          "org": "Black Forest Labs",
+          "url": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B",
+          "type": "image_video",
+          "note": "Fast, ungated Apache 2.0 image generation model built to run locally on 8 GB to 16 GB consumer GPUs."
+        },
+        {
+          "title": "Wan 2.2 TI2V-5B",
+          "org": "Alibaba Wan",
+          "url": "https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B",
+          "type": "image_video",
+          "note": "Apache 2.0 text-to-video and image-to-video model producing 720p 24fps clips natively on 24 GB VRAM (or 8-16 GB with ComfyUI offload)."
+        },
+        {
+          "title": "whisper.cpp",
+          "org": "ggml-org",
+          "url": "https://github.com/ggml-org/whisper.cpp",
+          "type": "audio",
+          "note": "High-speed C/C++ Whisper transcription for Apple Silicon, CPU, and CUDA with zero Python dependency headaches (MIT)."
+        },
+        {
+          "title": "Kokoro-82M",
+          "org": "Hexgrad",
+          "url": "https://huggingface.co/hexgrad/Kokoro-82M",
+          "type": "audio",
+          "note": "Tiny 82M-parameter Apache 2.0 TTS model delivering studio-grade voices faster than real time on CPU or any GPU."
+        },
+        {
+          "title": "Chatterbox",
+          "org": "Resemble AI",
+          "url": "https://huggingface.co/ResembleAI/chatterbox",
+          "type": "audio",
+          "note": "MIT-licensed expressive TTS and zero-shot voice cloning model that runs comfortably under 4 GB VRAM."
+        }
+      ]
+    },
+    {
+      "id": "06",
+      "title": "Local Agents, MCP & Serving",
+      "duration": "1 weekend",
+      "requires": [
+        "Stage 03: Private Chat, Search & Local RAG",
+        "Stage 04: Local Coding Agents"
+      ],
+      "unlocks": "A private, phone-accessible personal AI stack running 24/7 on your own hardware",
+      "summary": "Connect your local models to real tools via the Model Context Protocol (MCP), unify multiple local backends behind one router, and expose Open WebUI or your API privately to your phone and laptop from anywhere over an encrypted Tailscale mesh.",
+      "checkpoint": "Ready to run your own local AI stack in production when your phone can privately query your home GPU over Tailscale HTTPS and trigger at least one local MCP tool server.",
+      "resources": [
+        {
+          "title": "Model Context Protocol (MCP) Introduction",
+          "org": "Model Context Protocol",
+          "url": "https://modelcontextprotocol.io/docs/getting-started/intro",
+          "type": "guide",
+          "note": "Official specification and architecture guide for connecting local and remote LLMs to tools, files, and databases."
+        },
+        {
+          "title": "MCP Reference Servers",
+          "org": "Model Context Protocol",
+          "url": "https://github.com/modelcontextprotocol/servers",
+          "type": "mcp_serving",
+          "note": "Official collection of ready-to-run MCP servers for filesystem, git, fetch, memory, and local integrations."
+        },
+        {
+          "title": "LiteLLM",
+          "org": "BerriAI",
+          "url": "https://github.com/BerriAI/litellm",
+          "type": "mcp_serving",
+          "note": "Unified OpenAI-compatible proxy gateway to route Ollama, vLLM, MLX, and fallback APIs behind one local key and dashboard."
+        },
+        {
+          "title": "Tailscale Free Plan & Private Mesh",
+          "org": "Tailscale",
+          "url": "https://tailscale.com/pricing",
+          "type": "mcp_serving",
+          "note": "Zero-config WireGuard VPN (free up to 3 users and 100 devices) to reach your home Open WebUI and Ollama server safely from your phone."
+        },
+        {
+          "title": "SGLang",
+          "org": "SGLang Project",
+          "url": "https://github.com/sgl-project/sglang",
+          "type": "mcp_serving",
+          "note": "High-speed structured-generation and RadixAttention serving engine ideal for fast tool calling and multi-turn local agents (Apache 2.0)."
+        }
+      ]
+    }
+  ],
+  "catalog": [
+    {
+      "title": "Ollama",
+      "org": "Ollama",
+      "url": "https://github.com/ollama/ollama",
+      "category": "runtime",
+      "stage": "01",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "beginner",
+      "cost": "$0 / MIT",
+      "note": "Simplest CLI and background daemon to pull and serve local GGUF models with an OpenAI-compatible API."
+    },
+    {
+      "title": "LM Studio",
+      "org": "LM Studio",
+      "url": "https://lmstudio.ai/",
+      "category": "runtime",
+      "stage": "01",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "beginner",
+      "cost": "$0 / Freeware (closed source)",
+      "note": "Polished desktop GUI for discovering, benchmarking, and serving GGUF and Apple MLX models locally."
+    },
+    {
+      "title": "llama.cpp",
+      "org": "ggml-org",
+      "url": "https://github.com/ggml-org/llama.cpp",
+      "category": "runtime",
+      "stage": "01",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "intermediate",
+      "cost": "$0 / MIT",
+      "note": "Core C/C++ inference engine with llama-server, llama-bench, Flash Attention, and KV cache quantization."
+    },
+    {
+      "title": "MLX-LM",
+      "org": "Apple ML Explore",
+      "url": "https://github.com/ml-explore/mlx-lm",
+      "category": "runtime",
+      "stage": "01",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "intermediate",
+      "cost": "$0 / MIT",
+      "note": "Native Apple Silicon inference and LoRA fine-tuning toolkit built directly on Apple's MLX array framework."
+    },
+    {
+      "title": "vLLM",
+      "org": "vLLM Project",
+      "url": "https://github.com/vllm-project/vllm",
+      "category": "runtime",
+      "stage": "01",
+      "vram_tiers": [
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "advanced",
+      "cost": "$0 / Apache 2.0",
+      "note": "Production-grade GPU serving engine with PagedAttention, FP8 kernels, and tensor parallelism across multiple GPUs."
+    },
+    {
+      "title": "Jan",
+      "org": "Jan",
+      "url": "https://github.com/janhq/jan",
+      "category": "runtime",
+      "stage": "01",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb"
+      ],
+      "level": "beginner",
+      "cost": "$0 / Apache 2.0",
+      "note": "100% offline open-source desktop ChatGPT alternative with a curated local model hub and local API server."
+    },
+    {
+      "title": "LocalAI",
+      "org": "Mudler / LocalAI",
+      "url": "https://github.com/mudler/LocalAI",
+      "category": "runtime",
+      "stage": "01",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "intermediate",
+      "cost": "$0 / MIT",
+      "note": "Drop-in self-hosted OpenAI API replacement supporting text, vision, embeddings, audio, and image backends."
+    },
+    {
+      "title": "exo",
+      "org": "exo-explore",
+      "url": "https://github.com/exo-explore/exo",
+      "category": "runtime",
+      "stage": "01",
+      "vram_tiers": [
+        "24gb",
+        "64gb+"
+      ],
+      "level": "advanced",
+      "cost": "$0 / Apache 2.0",
+      "note": "Cluster multiple Macs or home devices over LAN to pool unified memory and run larger open-weight models."
+    },
+    {
+      "title": "Ollama Official Documentation",
+      "org": "Ollama",
+      "url": "https://docs.ollama.com/",
+      "category": "guide",
+      "stage": "01",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "beginner",
+      "cost": "$0 / Free Docs",
+      "note": "Reference for Modelfiles, context length overrides, GPU layer offloading, and REST API endpoints."
+    },
+    {
+      "title": "Hugging Face GGUF Documentation",
+      "org": "Hugging Face",
+      "url": "https://huggingface.co/docs/hub/gguf",
+      "category": "quantization",
+      "stage": "02",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "beginner",
+      "cost": "$0 / Free Docs",
+      "note": "Official guide to GGUF quantization formats, metadata inspection, and running Hub files directly in llama.cpp."
+    },
+    {
+      "title": "Unsloth GGUF & llama.cpp Guide",
+      "org": "Unsloth",
+      "url": "https://unsloth.ai/docs/basics/dynamic-3.0-ggufs",
+      "category": "quantization",
+      "stage": "02",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "intermediate",
+      "cost": "$0 / Free Docs",
+      "note": "Hands-on playbook for dynamic GGUF quantizations, MoE CPU/GPU offloading, and exact context tuning."
+    },
+    {
+      "title": "Unsloth",
+      "org": "Unsloth AI",
+      "url": "https://github.com/unslothai/unsloth",
+      "category": "quantization",
+      "stage": "02",
+      "vram_tiers": [
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "advanced",
+      "cost": "$0 / Apache 2.0",
+      "note": "Fast, low-VRAM LoRA fine-tuning and direct GGUF/Ollama export for Qwen, Gemma, Llama, and DeepSeek models."
+    },
+    {
+      "title": "Hugging Face Quantization Overview",
+      "org": "Hugging Face",
+      "url": "https://huggingface.co/docs/transformers/quantization/overview",
+      "category": "guide",
+      "stage": "02",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "intermediate",
+      "cost": "$0 / Free Docs",
+      "note": "Compares FP8, AWQ, GPTQ, and 4-bit weight quantization schemes for PyTorch, vLLM, and local serving."
+    },
+    {
+      "title": "Artificial Analysis Open-Source Leaderboard",
+      "org": "Artificial Analysis",
+      "url": "https://artificialanalysis.ai/models/open-source",
+      "category": "benchmark",
+      "stage": "02",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "beginner",
+      "cost": "$0 / Free Web",
+      "note": "Independent quality, reasoning, and throughput rankings across December 2026 open-weight releases."
+    },
+    {
+      "title": "Open LLM Leaderboard",
+      "org": "Hugging Face",
+      "url": "https://huggingface.co/spaces/open-llm-leaderboard/open_llm_leaderboard",
+      "category": "benchmark",
+      "stage": "02",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "beginner",
+      "cost": "$0 / Free Web",
+      "note": "Standardized benchmark suite for filtering open-weight checkpoints by parameter count and accuracy."
+    },
+    {
+      "title": "Gemma 4 E4B",
+      "org": "Google",
+      "url": "https://huggingface.co/google/gemma-4-E4B-it",
+      "category": "model",
+      "stage": "02",
+      "vram_tiers": [
+        "8gb",
+        "16gb"
+      ],
+      "level": "beginner",
+      "cost": "$0 / Apache 2.0",
+      "note": "Compact, high-efficiency Google model (~5.3 GB at 4-bit) tailored for 8 GB laptops and fast offline chat."
+    },
+    {
+      "title": "Gemma 4 12B",
+      "org": "Google",
+      "url": "https://huggingface.co/google/gemma-4-12B-it",
+      "category": "model",
+      "stage": "02",
+      "vram_tiers": [
+        "16gb",
+        "24gb"
+      ],
+      "level": "beginner",
+      "cost": "$0 / Apache 2.0",
+      "note": "Strong 12B dense model with official 4-bit QAT weights (~7.2 GB) that leaves generous headroom on 16 GB GPUs."
+    },
+    {
+      "title": "Gemma 4 26B A4B",
+      "org": "Google",
+      "url": "https://huggingface.co/google/gemma-4-26B-A4B-it",
+      "category": "model",
+      "stage": "02",
+      "vram_tiers": [
+        "24gb",
+        "64gb+"
+      ],
+      "level": "intermediate",
+      "cost": "$0 / Apache 2.0",
+      "note": "Sparse MoE with 4B active parameters per token, giving fast generation speeds on 24 GB GPUs and 36 GB+ Macs."
+    },
+    {
+      "title": "Gemma 4 31B",
+      "org": "Google",
+      "url": "https://huggingface.co/google/gemma-4-31B-it",
+      "category": "model",
+      "stage": "02",
+      "vram_tiers": [
+        "24gb",
+        "64gb+"
+      ],
+      "level": "intermediate",
+      "cost": "$0 / Apache 2.0",
+      "note": "Dense 31B reasoning and instruction model fitting ~19 GB in Q4_K_M on 24 GB to 32 GB workstations."
+    },
+    {
+      "title": "Qwen3.5-9B",
+      "org": "Alibaba Qwen",
+      "url": "https://huggingface.co/Qwen/Qwen3.5-9B",
+      "category": "model",
+      "stage": "02",
+      "vram_tiers": [
+        "8gb",
+        "16gb"
+      ],
+      "level": "beginner",
+      "cost": "$0 / Apache 2.0",
+      "note": "One of the strongest sub-10B general and coding checkpoints (~6.6 GB Q4_K_M), ideal for 8-16 GB setups."
+    },
+    {
+      "title": "Qwen3.8-27B",
+      "org": "Alibaba Qwen",
+      "url": "https://huggingface.co/Qwen/Qwen3.8-27B",
+      "category": "model",
+      "stage": "02",
+      "vram_tiers": [
+        "24gb",
+        "64gb+"
+      ],
+      "level": "intermediate",
+      "cost": "$0 / Apache 2.0",
+      "note": "Top-tier 27B dense all-rounder for writing, analysis, and code on a single 24 GB GPU or 36 GB Mac."
+    },
+    {
+      "title": "Qwen4-35B-A3B",
+      "org": "Alibaba Qwen",
+      "url": "https://huggingface.co/Qwen/Qwen4-35B-A3B",
+      "category": "model",
+      "stage": "02",
+      "vram_tiers": [
+        "64gb+"
+      ],
+      "level": "intermediate",
+      "cost": "$0 / Apache 2.0",
+      "note": "Next-gen 35B MoE (3B active) with a 1M token context window built for fast long-context local agents."
+    },
+    {
+      "title": "gpt-oss-20b",
+      "org": "OpenAI",
+      "url": "https://huggingface.co/openai/gpt-oss-20b",
+      "category": "model",
+      "stage": "02",
+      "vram_tiers": [
+        "16gb",
+        "24gb"
+      ],
+      "level": "beginner",
+      "cost": "$0 / Apache 2.0",
+      "note": "OpenAI's single-GPU Apache 2.0 reasoning model with configurable reasoning levels and reliable tool use in 16 GB."
+    },
+    {
+      "title": "gpt-oss-120b",
+      "org": "OpenAI",
+      "url": "https://huggingface.co/openai/gpt-oss-120b",
+      "category": "model",
+      "stage": "02",
+      "vram_tiers": [
+        "64gb+"
+      ],
+      "level": "advanced",
+      "cost": "$0 / Apache 2.0",
+      "note": "Heavyweight 120B MoE reasoning model for 80-128 GB Mac Studios, RTX PRO 6000, or DGX Spark workstations."
+    },
+    {
+      "title": "Open WebUI",
+      "org": "Open WebUI",
+      "url": "https://github.com/open-webui/open-webui",
+      "category": "rag",
+      "stage": "03",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "beginner",
+      "cost": "$0 / Open WebUI License",
+      "note": "Full-featured self-hosted web UI for Ollama and local APIs with document RAG, web search, voice, and user roles."
+    },
+    {
+      "title": "Open WebUI Documentation",
+      "org": "Open WebUI",
+      "url": "https://docs.openwebui.com/",
+      "category": "guide",
+      "stage": "03",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "beginner",
+      "cost": "$0 / Free Docs",
+      "note": "Step-by-step setup guides for Docker deployment, local RAG pipelines, SearXNG integration, and tool servers."
+    },
+    {
+      "title": "AnythingLLM",
+      "org": "Mintplex Labs",
+      "url": "https://github.com/Mintplex-Labs/anything-llm",
+      "category": "rag",
+      "stage": "03",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "beginner",
+      "cost": "$0 / MIT",
+      "note": "Zero-config desktop app and Docker server for private document workspaces, local embeddings, and no-code agents."
+    },
+    {
+      "title": "SearXNG",
+      "org": "SearXNG",
+      "url": "https://github.com/searxng/searxng",
+      "category": "rag",
+      "stage": "03",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "intermediate",
+      "cost": "$0 / AGPL-3.0",
+      "note": "Self-hosted metasearch engine that gives Open WebUI and local agents live web search without tracking or API fees."
+    },
+    {
+      "title": "Qdrant",
+      "org": "Qdrant",
+      "url": "https://github.com/qdrant/qdrant",
+      "category": "rag",
+      "stage": "03",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "intermediate",
+      "cost": "$0 / Apache 2.0",
+      "note": "High-performance local vector database in Rust with hybrid keyword + semantic search and payload filtering."
+    },
+    {
+      "title": "Chroma",
+      "org": "Chroma",
+      "url": "https://github.com/chroma-core/chroma",
+      "category": "rag",
+      "stage": "03",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "beginner",
+      "cost": "$0 / Apache 2.0",
+      "note": "Lightweight Python-friendly local vector store for prototyping custom RAG scripts and personal knowledge bases."
+    },
+    {
+      "title": "Qwen3-Embedding-0.6B",
+      "org": "Alibaba Qwen",
+      "url": "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B",
+      "category": "rag",
+      "stage": "03",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "beginner",
+      "cost": "$0 / Apache 2.0",
+      "note": "Fast, high-recall multilingual embedding model that runs alongside your chat LLM in under 1.5 GB of memory."
+    },
+    {
+      "title": "BGE-M3",
+      "org": "BAAI",
+      "url": "https://huggingface.co/BAAI/bge-m3",
+      "category": "rag",
+      "stage": "03",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "intermediate",
+      "cost": "$0 / MIT",
+      "note": "Versatile 100+ language embedding model supporting dense, sparse, and multi-vector hybrid retrieval up to 8K tokens."
+    },
+    {
+      "title": "nomic-embed-text-v1.5",
+      "org": "Nomic AI",
+      "url": "https://huggingface.co/nomic-ai/nomic-embed-text-v1.5",
+      "category": "rag",
+      "stage": "03",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "beginner",
+      "cost": "$0 / Apache 2.0",
+      "note": "Tiny, battle-tested 8K-context embedding model built into Ollama with Matryoshka dimension scaling."
+    },
+    {
+      "title": "OpenCode",
+      "org": "Anomaly",
+      "url": "https://github.com/anomalyco/opencode",
+      "category": "coding_agent",
+      "stage": "04",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "beginner",
+      "cost": "$0 / MIT",
+      "note": "Fast terminal-native open-source coding agent with first-class support for local Ollama, llama.cpp, and vLLM servers."
+    },
+    {
+      "title": "Cline",
+      "org": "Cline",
+      "url": "https://github.com/cline/cline",
+      "category": "coding_agent",
+      "stage": "04",
+      "vram_tiers": [
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "beginner",
+      "cost": "$0 / Apache 2.0",
+      "note": "VS Code autonomous coding agent with multi-file editing, command execution, MCP tools, and local provider presets."
+    },
+    {
+      "title": "Roo Code",
+      "org": "Roo Code",
+      "url": "https://github.com/RooCodeInc/Roo-Code",
+      "category": "coding_agent",
+      "stage": "04",
+      "vram_tiers": [
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "intermediate",
+      "cost": "$0 / Apache 2.0",
+      "note": "Multi-mode VS Code agent letting you assign different local models to Architect, Code, Ask, and Debug loops."
+    },
+    {
+      "title": "Aider",
+      "org": "Aider AI",
+      "url": "https://github.com/Aider-AI/aider",
+      "category": "coding_agent",
+      "stage": "04",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "intermediate",
+      "cost": "$0 / Apache 2.0",
+      "note": "Terminal AI pair programmer with automatic git commits, repo maps, and clean Ollama integration."
+    },
+    {
+      "title": "Continue",
+      "org": "Continue",
+      "url": "https://github.com/continuedev/continue",
+      "category": "coding_agent",
+      "stage": "04",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "beginner",
+      "cost": "$0 / Apache 2.0",
+      "note": "Open-source IDE extension for local tab-autocomplete paired with a separate local chat/agent model."
+    },
+    {
+      "title": "Devstral Small 2 (24B)",
+      "org": "Mistral AI",
+      "url": "https://huggingface.co/mistralai/Devstral-Small-2-24B-Instruct-2512",
+      "category": "model",
+      "stage": "04",
+      "vram_tiers": [
+        "24gb",
+        "64gb+"
+      ],
+      "level": "intermediate",
+      "cost": "$0 / Apache 2.0",
+      "note": "Agentic 24B coding specialist scoring 68.0% on SWE-bench Verified with 256K context for single-24GB cards."
+    },
+    {
+      "title": "Qwen3-Coder-30B-A3B-Instruct",
+      "org": "Alibaba Qwen",
+      "url": "https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct",
+      "category": "model",
+      "stage": "04",
+      "vram_tiers": [
+        "24gb",
+        "64gb+"
+      ],
+      "level": "intermediate",
+      "cost": "$0 / Apache 2.0",
+      "note": "30.5B MoE coding model with only 3.3B active parameters per token and 262K context for blazing-fast local edits."
+    },
+    {
+      "title": "Qwen3-Coder-Next (80B-A3B)",
+      "org": "Alibaba Qwen",
+      "url": "https://huggingface.co/Qwen/Qwen3-Coder-Next",
+      "category": "model",
+      "stage": "04",
+      "vram_tiers": [
+        "64gb+"
+      ],
+      "level": "advanced",
+      "cost": "$0 / Apache 2.0",
+      "note": "Flagship local coding agent model (70.6% SWE-bench Verified, 262K context) running fast on 64-128 GB unified memory or 96 GB GPUs."
+    },
+    {
+      "title": "ComfyUI",
+      "org": "Comfy-Org",
+      "url": "https://github.com/Comfy-Org/ComfyUI",
+      "category": "image_video",
+      "stage": "05",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "intermediate",
+      "cost": "$0 / GPL-3.0",
+      "note": "Modular node-based GUI and backend for local image and video diffusion models with smart VRAM offloading."
+    },
+    {
+      "title": "ComfyUI Official Documentation",
+      "org": "Comfy-Org",
+      "url": "https://docs.comfy.org/",
+      "category": "guide",
+      "stage": "05",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "beginner",
+      "cost": "$0 / Free Docs",
+      "note": "Official templates and workflow guides for FLUX.2, Qwen-Image, Wan 2.2, LTX-2.5, and low-VRAM FP8 setups."
+    },
+    {
+      "title": "FLUX.2-klein-4B",
+      "org": "Black Forest Labs",
+      "url": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B",
+      "category": "image_video",
+      "stage": "05",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "beginner",
+      "cost": "$0 / Apache 2.0",
+      "note": "Compact 4B commercial-friendly image generator that runs swiftly on 8 GB GPUs and Apple Silicon laptops."
+    },
+    {
+      "title": "FLUX.2-dev",
+      "org": "Black Forest Labs",
+      "url": "https://huggingface.co/black-forest-labs/FLUX.2-dev",
+      "category": "image_video",
+      "stage": "05",
+      "vram_tiers": [
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "intermediate",
+      "cost": "$0 / FLUX Non-Commercial License",
+      "note": "High-detail local text-to-image model for 16 GB+ GPUs using FP8 or GGUF weights in ComfyUI."
+    },
+    {
+      "title": "Qwen-Image-2.1",
+      "org": "Alibaba Qwen",
+      "url": "https://huggingface.co/Qwen/Qwen-Image-2.1",
+      "category": "image_video",
+      "stage": "05",
+      "vram_tiers": [
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "intermediate",
+      "cost": "$0 / Qwen Research License",
+      "note": "Open-weight text-to-image and instruction-based image editor with crisp typography rendering and 2K output."
+    },
+    {
+      "title": "Wan 2.2 TI2V-5B",
+      "org": "Alibaba Wan",
+      "url": "https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B",
+      "category": "image_video",
+      "stage": "05",
+      "vram_tiers": [
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "intermediate",
+      "cost": "$0 / Apache 2.0",
+      "note": "Unified 5B text-to-video and image-to-video generator outputting 720p at 24fps on consumer GPUs."
+    },
+    {
+      "title": "LTX-2.5",
+      "org": "Lightricks",
+      "url": "https://huggingface.co/Lightricks/LTX-2.5",
+      "category": "image_video",
+      "stage": "05",
+      "vram_tiers": [
+        "24gb",
+        "64gb+"
+      ],
+      "level": "advanced",
+      "cost": "$0 / LTX-2.x Community License",
+      "note": "22B open-weight model generating synchronized video and audio together (free under $10M annual revenue)."
+    },
+    {
+      "title": "whisper.cpp",
+      "org": "ggml-org",
+      "url": "https://github.com/ggml-org/whisper.cpp",
+      "category": "audio",
+      "stage": "05",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "beginner",
+      "cost": "$0 / MIT",
+      "note": "Lightweight C/C++ speech-to-text engine running Whisper models fast on CPU, Apple Silicon, and CUDA."
+    },
+    {
+      "title": "faster-whisper",
+      "org": "SYSTRAN",
+      "url": "https://github.com/SYSTRAN/faster-whisper",
+      "category": "audio",
+      "stage": "05",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "beginner",
+      "cost": "$0 / MIT",
+      "note": "CTranslate2 reimplementation of Whisper running up to 4x faster with INT8 quantization for Python pipelines."
+    },
+    {
+      "title": "NVIDIA Parakeet TDT 0.6B v3",
+      "org": "NVIDIA",
+      "url": "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3",
+      "category": "audio",
+      "stage": "05",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "intermediate",
+      "cost": "$0 / CC-BY-4.0",
+      "note": "Ultra-fast open ASR model leading HF Open ASR throughput at 7.04% WER with tiny VRAM overhead."
+    },
+    {
+      "title": "Qwen3-ASR-1.7B",
+      "org": "Alibaba Qwen",
+      "url": "https://huggingface.co/Qwen/Qwen3-ASR-1.7B",
+      "category": "audio",
+      "stage": "05",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "intermediate",
+      "cost": "$0 / Apache 2.0",
+      "note": "Top-accuracy open-weight offline speech recognition model (6.15% WER on HF Open ASR) in a 1.7B footprint."
+    },
+    {
+      "title": "Kokoro-82M",
+      "org": "Hexgrad",
+      "url": "https://huggingface.co/hexgrad/Kokoro-82M",
+      "category": "audio",
+      "stage": "05",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "beginner",
+      "cost": "$0 / Apache 2.0",
+      "note": "82M-parameter open-weight TTS model producing natural speech faster than real time even without a GPU."
+    },
+    {
+      "title": "Chatterbox",
+      "org": "Resemble AI",
+      "url": "https://huggingface.co/ResembleAI/chatterbox",
+      "category": "audio",
+      "stage": "05",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "beginner",
+      "cost": "$0 / MIT",
+      "note": "Expressive zero-shot voice cloning and emotion-controlled TTS running cleanly under 4 GB VRAM."
+    },
+    {
+      "title": "Model Context Protocol (MCP) Docs",
+      "org": "Model Context Protocol",
+      "url": "https://modelcontextprotocol.io/docs/getting-started/intro",
+      "category": "guide",
+      "stage": "06",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "beginner",
+      "cost": "$0 / Free Docs",
+      "note": "Official getting-started guide for connecting local LLMs and desktop apps to external tools via MCP."
+    },
+    {
+      "title": "MCP Reference Servers",
+      "org": "Model Context Protocol",
+      "url": "https://github.com/modelcontextprotocol/servers",
+      "category": "mcp_serving",
+      "stage": "06",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "intermediate",
+      "cost": "$0 / MIT",
+      "note": "Ready-to-use reference MCP servers for local filesystem, git, web fetch, and persistent memory."
+    },
+    {
+      "title": "MCP Python SDK",
+      "org": "Model Context Protocol",
+      "url": "https://github.com/modelcontextprotocol/python-sdk",
+      "category": "mcp_serving",
+      "stage": "06",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "intermediate",
+      "cost": "$0 / MIT",
+      "note": "Official Python SDK for building custom local MCP servers that expose your scripts and databases to agents."
+    },
+    {
+      "title": "LiteLLM",
+      "org": "BerriAI",
+      "url": "https://github.com/BerriAI/litellm",
+      "category": "mcp_serving",
+      "stage": "06",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "intermediate",
+      "cost": "$0 / MIT (core)",
+      "note": "Self-hosted OpenAI-compatible router to unify Ollama, vLLM, MLX, and fallback cloud endpoints under one API."
+    },
+    {
+      "title": "SGLang",
+      "org": "SGLang Project",
+      "url": "https://github.com/sgl-project/sglang",
+      "category": "mcp_serving",
+      "stage": "06",
+      "vram_tiers": [
+        "24gb",
+        "64gb+"
+      ],
+      "level": "advanced",
+      "cost": "$0 / Apache 2.0",
+      "note": "High-speed inference server with RadixAttention prefix caching for fast multi-turn local agents and JSON tool calls."
+    },
+    {
+      "title": "Tailscale Free Plan",
+      "org": "Tailscale",
+      "url": "https://tailscale.com/pricing",
+      "category": "mcp_serving",
+      "stage": "06",
+      "vram_tiers": [
+        "8gb",
+        "16gb",
+        "24gb",
+        "64gb+"
+      ],
+      "level": "beginner",
+      "cost": "$0 / Free Personal Tier",
+      "note": "Private WireGuard mesh VPN (free for up to 3 users and 100 devices) to access your home AI stack securely from your phone."
+    }
+  ],
+  "counts": {
+    "vram_tiers": 4,
+    "stages": 6,
+    "stage_resources": 31,
+    "catalog": 60
+  }
+}
